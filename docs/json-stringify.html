@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>JSON.stringify Benchmark</title>
+</head>
+<body>
+  <h2>JSON.stringify Benchmark</h2>
+  <button onclick="runBenchmark()">Run Benchmark</button>
+  <pre id="output"></pre>
+
+  <script>
+    function createTestObject() {
+      const obj = {};
+      for (let i = 0; i < 1000; i++) {
+        obj["key_" + i] = {
+          number: i,
+          text: "Sample text " + i,
+          array: Array.from({ length: 50 }, (_, j) => j)
+        };
+      }
+      return obj;
+    }
+
+    function runBenchmark() {
+      const output = document.getElementById("output");
+      output.textContent = "Running...\n";
+
+      const testObject = createTestObject();
+      const iterations = 10_000;
+
+      const start = performance.now();
+
+      for (let i = 0; i < iterations; i++) {
+        JSON.stringify(testObject);
+      }
+
+      const end = performance.now();
+      const totalTime = end - start;
+      const opsPerSec = (iterations / totalTime) * 1000;
+
+      // Simple score formula
+      const score = Math.round(opsPerSec / 100);
+
+      output.textContent =
+        "Total time: " + totalTime.toFixed(2) + " ms\n" +
+        "Operations per second: " + opsPerSec.toFixed(0) + "\n" +
+        "Score: " + score + "\n";
+    }
+  </script>
+</body>
+</html>
