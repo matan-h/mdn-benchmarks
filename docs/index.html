@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mdn-based benchmarks</title>
+  <style>
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      overflow: hidden;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      background: #020617;
+      padding: 12px;
+      border-bottom: 1px solid #1e293b;
+      z-index: 10;
+    }
+
+    header menu {
+      display: flex;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    button {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    progress {
+      display: block;
+      width: 100%;
+      height: 6px;
+      margin-top: 8px;
+      border: none;
+    }
+
+    progress::-webkit-progress-bar {
+      background: #1e293b;
+      border-radius: 3px;
+    }
+
+    progress::-webkit-progress-value {
+      background: #22c55e;
+      border-radius: 3px;
+    }
+
+    #stats {
+      font-size: 12px;
+      margin: 4px 0 0;
+      color: #94a3b8;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tabs>input {
+      display: none;
+    }
+
+    nav.tab-labels {
+      display: flex;
+      background: #020617;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    nav.tab-labels label {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+      cursor: pointer;
+      color: #94a3b8;
+      border-bottom: 2px solid transparent;
+    }
+
+    #tab-runner:checked~nav label[for="tab-runner"],
+    #tab-results:checked~nav label[for="tab-results"] {
+      color: white;
+      border-bottom-color: #22c55e;
+    }
+
+    .tab-content {
+      display: none;
+      height: calc(100vh - 108px);
+      overflow: auto;
+    }
+
+    #tab-runner:checked~#runner-content,
+    #tab-results:checked~#results-content {
+      display: block;
+    }
+
+    /* Runner list */
+    article.item {
+      padding: 8px 12px;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    article.item strong {
+      flex: 1;
+      font-size: 13px;
+    }
+
+    article.item small {
+      color: #64748b;
+      white-space: nowrap;
+    }
+
+    article.item output {
+      font-size: 12px;
+      color: #22c55e;
+      white-space: nowrap;
+      min-width: 140px;
+      text-align: right;
+    }
+
+    article.item output.error {
+      color: #ef4444;
+    }
+
+    button.run-btn {
+      background: #16a34a;
+      padding: 4px 10px;
+      white-space: nowrap;
+    }
+
+    /* Results toolbar */
+    #results-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #1e293b;
+      background: #020617;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    #results-toolbar label {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    select {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: none;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    #score-badge {
+      margin-left: auto;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    /* Chart */
+    #results-chart {
+      padding: 12px;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    #results-chart h2 {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: #475569;
+      margin: 0 0 8px;
+      letter-spacing: .05em;
+    }
+
+    #chart-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .chart-row {
+      display: grid;
+      grid-template-columns: 150px 1fr 64px;
+      gap: 8px;
+      align-items: center;
+      font-size: 11px;
+    }
+
+    .chart-row span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #94a3b8;
+    }
+
+    .bar-track {
+      background: #1e293b;
+      border-radius: 2px;
+      height: 8px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: #22c55e;
+    }
+
+    .bar-fill.slow {
+      background: #f59e0b;
+    }
+
+    .bar-fill.very-slow {
+      background: #ef4444;
+    }
+
+    .chart-row em {
+      font-style: normal;
+      text-align: right;
+      color: #e2e8f0;
+    }
+
+    /* Result items — <details> is the semantic toggle */
+    details.result-item {
+      border-bottom: 1px solid #1e293b;
+    }
+
+    details.result-item summary {
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    details.result-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.result-item summary strong {
+      flex: 1;
+      font-size: 13px;
+    }
+
+    details.result-item summary small {
+      color: #64748b;
+    }
+
+    details.result-item summary output {
+      font-size: 12px;
+      white-space: nowrap;
+      min-width: 130px;
+      text-align: right;
+    }
+
+    details.result-item summary output.ok {
+      color: #22c55e;
+    }
+
+    details.result-item summary output.err {
+      color: #ef4444;
+    }
+
+    details.result-item summary::after {
+      content: "▸";
+      color: #475569;
+      margin-left: 4px;
+      transition: .15s;
+    }
+
+    details.result-item[open] summary::after {
+      content: "▾";
+    }
+
+    details.result-item pre {
+      margin: 0;
+      padding: 10px 14px;
+      background: #0a0f1e;
+      border-top: 1px solid #1e293b;
+      font-size: 11px;
+      overflow: auto;
+      max-height: 260px;
+      color: #7dd3fc;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <menu>
+      <li><button id="runAll">Run All</button></li>
+      <li><button id="benchmark">Benchmark (300×)</button></li>
+    </menu>
+    <progress id="progress-bar" value="0" max="100"></progress>
+    <p id="stats"></p>
+  </header>
+
+  <section class="tabs">
+    <input type="radio" name="tab" id="tab-runner" checked>
+    <input type="radio" name="tab" id="tab-results">
+
+    <nav class="tab-labels">
+      <label for="tab-runner">Runner</label>
+      <label for="tab-results">Results</label>
+    </nav>
+
+    <div class="tab-content" id="runner-content">
+      <div id="list"></div>
+    </div>
+
+    <div class="tab-content" id="results-content">
+      <div id="results-toolbar">
+        <label for="sort-select">Sort</label>
+        <select id="sort-select">
+          <option value="order">Run order</option>
+          <option value="asc">Fastest first</option>
+          <option value="desc">Slowest first</option>
+        </select>
+        <span id="score-badge"></span>
+      </div>
+      <section id="results-chart" hidden>
+        <h2>Slowest 20</h2>
+        <div id="chart-bars"></div>
+      </section>
+      <div id="results-list"></div>
+    </div>
+  </section>
+
+  <iframe hidden sandbox="allow-scripts allow-same-origin" id="iframe"></iframe>
+
+  <script>
+    const listEl = document.getElementById("list");
+    const progressBar = document.getElementById("progress-bar");
+    const statsEl = document.getElementById("stats");
+    const runAllBtn = document.getElementById("runAll");
+    const benchmarkBtn = document.getElementById("benchmark");
+    const resultsList = document.getElementById("results-list");
+    const sortSelect = document.getElementById("sort-select");
+    const scoreBadge = document.getElementById("score-badge");
+    const resultsChart = document.getElementById("results-chart");
+    const chartBars = document.getElementById("chart-bars");
+
+    const iframe = document.getElementById("iframe");
+    const iframeWindow = iframe.contentWindow;
+
+    const nop = () => { };
+    iframeWindow.alert = nop;
+    iframeWindow.console.log = nop;
+    iframeWindow.console.error = nop;
+    iframeWindow.console.table = nop;
+
+    let codeblocks = [], skipSet = new Set(), filtered = [], results = {}, errors_indexes = [];
+    let resultLog = []; // [{cb, res}] in run order
+
+    // ── Load ──────────────────────────────────────────────────────────────────────
+    async function loadData() {
+      setStats("Loading files...");
+      const [cbRes, skipRes] = await Promise.all([fetch("codeblocks.json"), fetch("skip-indexes.json")]);
+      codeblocks = await cbRes.json();
+      skipSet = new Set(await skipRes.json());
+      filtered = codeblocks.map((cb, i) => ({ ...cb, index: i })).filter(cb => !skipSet.has(cb.index));
+      setStats(`Loaded ${filtered.length} runnable blocks (${skipSet.size} skipped)`);
+      renderVirtualList();
+    }
+
+    // ── Virtual list ──────────────────────────────────────────────────────────────
+    const ITEM_HEIGHT = 44;
+    let visibleStart = 0, visibleEnd = 0;
+
+    function renderVirtualList() {
+      listEl.innerHTML = "";
+      const spacerTop = document.createElement("div");
+      const spacerBottom = document.createElement("div");
+      listEl.appendChild(spacerTop);
+      listEl.appendChild(spacerBottom);
+
+      const scrollEl = document.getElementById("runner-content");
+      function update() {
+        const scrollTop = scrollEl.scrollTop, height = scrollEl.clientHeight;
+        visibleStart = Math.max(0, Math.floor(scrollTop / ITEM_HEIGHT) - 10);
+        visibleEnd = Math.min(filtered.length, Math.ceil((scrollTop + height) / ITEM_HEIGHT) + 10);
+        spacerTop.style.height = (visibleStart * ITEM_HEIGHT) + "px";
+        spacerBottom.style.height = ((filtered.length - visibleEnd) * ITEM_HEIGHT) + "px";
+        renderItems();
+      }
+      scrollEl.addEventListener("scroll", update);
+      update();
+    }
+
+    function renderItems() {
+      listEl.querySelectorAll("article.item").forEach(e => e.remove());
+      const frag = document.createDocumentFragment();
+      for (let i = visibleStart; i < visibleEnd; i++) {
+        const cb = filtered[i];
+        const cached = results[cb.index];
+        const outText = cached ? (cached.error ? cached.error.message : `${cached.total.toFixed(2)} ± ${cached.stdDev.toFixed(2)} ms`) : "";
+        const outCls = cached?.error ? "error" : "";
+        const art = document.createElement("article");
+        art.className = "item";
+        art.innerHTML = `
+        <strong>${cb.title || "Untitled"}</strong>
+        <small>#${cb.index} | ${cb.lang}</small>
+        <output class="${outCls}">${outText}</output>
+        <button class="run-btn">Run</button>
+      `;
+        art.querySelector("button").onclick = async () => {
+          const res = await runOne(cb);
+          if (res) { results[cb.index] = res; renderItems(); }
+        };
+        frag.appendChild(art);
+      }
+      listEl.insertBefore(frag, listEl.children[1]);
+    }
+
+    // ── Execution ─────────────────────────────────────────────────────────────────
+    function setStats(text) { statsEl.textContent = text; }
+    function setProgress(done, total, info) {
+      progressBar.value = (done / total) * 100;
+      setStats(`${done}/${total} (${((done / total) * 100).toFixed(1)}%) — ${info}`);
+    }
+    const delay = () => new Promise(r => setTimeout(r, 0));
+
+    async function runOne(cb, iterations = 1) {
+      iframeWindow.document.body.innerHTML = "";
+      try {
+        // CPU
+        if (cb.code.includes("Promise.prototype.catch = function")) return null;
+        if (cb.code.includes("setTimeout")) return null;
+        // bugs
+        if (cb.code.includes("await using")) return null; // see lb#8170
+        if (cb.code.includes("[Symbol.asyncDispose")) return null; // see lb#8174
+
+        const fn = new iframeWindow.Function(cb.code);
+        let mean = 0, m2 = 0, count = 0;
+        const start = performance.now();
+        for (let i = 0; i < iterations; i++) {
+          const t0 = performance.now();
+          fn();
+          const time = performance.now() - t0;
+          count++;
+          m2 += (time - mean) * (time - (mean += (time - mean) / count));
+        }
+        const stdDev = Math.sqrt(count > 1 ? m2 / count : 0);
+        const total = performance.now() - start;
+        return { total, mean, stdDev };
+      } catch (err) {
+        errors_indexes.push(cb.index)
+        return { error: err };
+      }
+    }
+
+    // ── Results rendering ─────────────────────────────────────────────────────────
+    function escHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function getSortedLog() {
+      const order = sortSelect.value;
+      if (order === "asc") return [...resultLog].sort((a, b) => (a.res.mean ?? Infinity) - (b.res.mean ?? Infinity));
+      if (order === "desc") return [...resultLog].sort((a, b) => (b.res.mean ?? -1) - (a.res.mean ?? -1));
+      return resultLog;
+    }
+
+    function renderResults() {
+      const sorted = getSortedLog();
+      const okItems = sorted.filter(r => !r.res.error);
+
+      // Score: geometric-mean-based, penalised for failures
+      if (okItems.length) {
+        const logSum = okItems.reduce((s, r) => s + Math.log(Math.max(r.res.mean, 0.001)), 0);
+        const geoMean = Math.exp(logSum / okItems.length);          // ms
+        const raw = Math.round(Math.min(9999, 100 / geoMean)); // higher = faster
+        const pass = okItems.length / filtered.length;
+        const score = Math.round(raw * pass);
+        const color = score >= 70 ? "#22c55e" : score >= 40 ? "#f59e0b" : "#ef4444";
+        scoreBadge.style.color = color;
+        scoreBadge.textContent = `Score: ${score}`;
+      } else {
+        scoreBadge.textContent = "";
+      }
+
+      // Chart — top 20 slowest
+      if (okItems.length) {
+        resultsChart.hidden = false;
+        chartBars.innerHTML = "";
+        const top = [...okItems].sort((a, b) => b.res.total - a.res.total).slice(0, 20);
+        const maxMs = top[0].res.total;
+        for (const { cb, res } of top) {
+          const pct = maxMs > 0 ? (res.total / maxMs) * 100 : 0;
+          const cls = pct > 66 ? "very-slow" : pct > 33 ? "slow" : "";
+          const row = document.createElement("div");
+          row.className = "chart-row";
+          row.innerHTML = `
+          <span title="${escHtml(cb.title || 'Untitled')}">${escHtml(cb.title || "Untitled")}</span>
+          <div class="bar-track"><div class="bar-fill ${cls}" style="width:${pct.toFixed(1)}%"></div></div>
+          <em>${res.total.toFixed(2)}ms total</em>
+        `;
+          chartBars.appendChild(row);
+        }
+      } else {
+        resultsChart.hidden = true;
+      }
+
+      // List — <details> per item for code reveal
+      resultsList.innerHTML = "";
+      for (const { cb, res } of sorted) {
+        const det = document.createElement("details");
+        det.className = "result-item";
+        const outCls = res.error ? "err" : "ok";
+        const outText = res.error ? escHtml(res.error.message) : `${res.mean.toFixed(2)} ± ${res.stdDev.toFixed(2)} ms`;
+        det.innerHTML = `
+        <summary>
+          <strong>${escHtml(cb.title || "Untitled")}</strong>
+          <small>#${cb.index} | ${cb.lang}</small>
+          <output class="${outCls}">${outText}</output>
+        </summary>
+        <pre><code>${escHtml(cb.code)}</code></pre>
+      `;
+        resultsList.appendChild(det);
+      }
+    }
+
+    sortSelect.addEventListener("change", renderResults);
+
+    // ── Run All ───────────────────────────────────────────────────────────────────
+    async function runAll(iterations = 1) {
+      resultLog = [];
+      results = {};
+      resultsList.innerHTML = "";
+      chartBars.innerHTML = "";
+      resultsChart.hidden = true;
+      scoreBadge.textContent = "";
+      runAllBtn.disabled = benchmarkBtn.disabled = true;
+      progressBar.value = 0;
+
+      const total = filtered.length;
+      let done = 0;
+      const wallStart = performance.now();
+
+      for (const cb of filtered) {
+        done++;
+        setProgress(done, total, cb.title || `#${cb.index}`);
+        const res = await runOne(cb, iterations);
+        if (!res) continue;
+        results[cb.index] = res;
+        resultLog.push({ cb, res });
+        if (done % 10 === 0) await delay();
+      }
+
+      setStats(`Done in ${((performance.now() - wallStart) / 1000).toFixed(2)}s — ${resultLog.length} results`);
+      runAllBtn.disabled = benchmarkBtn.disabled = false;
+      renderResults();
+    }
+
+    runAllBtn.onclick = () => runAll(1);
+    benchmarkBtn.onclick = () => runAll(300);
+
+    loadData();
+  </script>
+</body>
+
+</html>

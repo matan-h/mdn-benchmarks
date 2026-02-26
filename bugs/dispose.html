@@ -1,0 +1,14 @@
+
+    start
+    <script>
+        class Resource {
+  async [Symbol.asyncDispose]() {
+    console.log("Resource disposed via Symbol.asyncDispose");
+  }
+}
+
+  const disposer = new AsyncDisposableStack();
+  const resource = disposer.use(new Resource());
+  disposer.disposeAsync();
+
+    </script>
